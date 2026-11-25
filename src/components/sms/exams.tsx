@@ -13,7 +13,7 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { ClipboardList, Plus, Trash2, Save, ArrowLeft, Printer, FileBarChart2, GraduationCap } from "lucide-react";
+import { ClipboardList, Plus, Trash2, Save, ArrowLeft, Printer, FileBarChart2, GraduationCap, MessageCircle } from "lucide-react";
 import { api, type ClassSection } from "@/lib/sms";
 
 type Exam = {
@@ -28,7 +28,7 @@ type Exam = {
   _count?: { results: number };
 };
 
-type StudentLite = { id: string; rollNo: string; name: string; fatherName: string };
+type StudentLite = { id: string; rollNo: string; name: string; fatherName: string; phone?: string | null };
 type ExamResultLite = { examId: string; studentId: string; marksObtained: number; grade?: string | null };
 
 type ResultSheet = {
@@ -67,6 +67,50 @@ function statusCls(status: string): string {
 }
 
 const PASS_SUBJECT_PCT = 33; // pass requires at least 33% in every subject
+
+// ---------- WhatsApp helpers ----------
+
+// normalize local Pakistani numbers (03001234567 -> 923001234567) for wa.me links
+function waNumber(phone: string): string | null {
+  const digits = (phone || "").replace(/[^0-9]/g, "");
+  if (!digits) return null;
+  if (digits.startsWith("92")) return digits;
+  if (digits.startsWith("0")) return "92" + digits.slice(1);
+  return digits;
+}
+
+function buildResultMessage(sheet: ResultSheet, r: Row): string {
+  const lines: string[] = [];
+  lines.push(`*${sheet.title} — Result*`);
+  lines.push(`Name: ${r.student.name} (Roll ${r.student.rollNo})`);
+  lines.push(`Class: ${sheet.class.name}`);
+  lines.push("");
+  sheet.exams.forEach((e, i) => {
+    const m = r.marks[i];
+    if (m === null) {
+      lines.push(`${e.subject}: pending`);
+    } else {
+      const p = (m / e.maxMarks) * 100;
+      lines.push(`${e.subject}: ${m}/${e.maxMarks} (${p.toFixed(0)}%) — ${gradeOf(p)}`);
+    }
+  });
+  lines.push("");
+  lines.push(`Total: ${r.total}/${r.maxTotal}`);
+  lines.push(`Percentage: ${r.pct.toFixed(1)}%`);
+  lines.push(`Grade: ${r.grade}`);
+  if (r.position !== null) lines.push(`Position in class: #${r.position}`);
+  lines.push(`Result: ${r.status}`);
+  lines.push("");
+  lines.push("— School Manager");
+  return lines.join("\n");
+}
+
+function openWhatsApp(phone: string | null | undefined, text: string): boolean {
+  const num = waNumber(phone || "");
+  if (!num) return false;
+  window.open(`https://wa.me/${num}?text=${encodeURIComponent(text)}`, "_blank");
+  return true;
+}
 
 export default function ExamsModule() {
   const [tab, setTab] = useState<"exams" | "results">("exams");
@@ -488,6 +532,19 @@ function ResultsTab({ classes, exams }: { classes: ClassSection[]; exams: Exam[]
   const [sheet, setSheet] = useState<ResultSheet | null>(null);
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState<Row | null>(null);
+  const { toast } = useToast();
+
+  function sendRow(r: Row) {
+    if (!sheet) return;
+    const ok = openWhatsApp(r.student.phone, buildResultMessage(sheet, r));
+    if (!ok) {
+      toast({
+        title: "No phone number",
+        description: `${r.student.name} ka phone number save nahi hai. Students section me number add karein, phir try karein.`,
+        variant: "destructive",
+      });
+    }
+  }
 
   // available exam titles for the selected class
   const titles = useMemo(() => {
@@ -655,6 +712,7 @@ function ResultsTab({ classes, exams }: { classes: ClassSection[]; exams: Exam[]
                         <TableHead className="text-center">Grade</TableHead>
                         <TableHead className="text-center">Pos.</TableHead>
                         <TableHead className="text-center">Status</TableHead>
+                        <TableHead className="text-center print:hidden">WhatsApp</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -681,6 +739,20 @@ function ResultsTab({ classes, exams }: { classes: ClassSection[]; exams: Exam[]
                           <TableCell className="text-center">
                             <Badge className={statusCls(r.status)}>{r.status}</Badge>
                           </TableCell>
+                          <TableCell className="text-center print:hidden">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-emerald-700 border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 whitespace-nowrap"
+                              title={`Send ${r.student.name}'s result on WhatsApp`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                sendRow(r);
+                              }}
+                            >
+                              <MessageCircle className="mr-1 h-4 w-4" /> Send
+                            </Button>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -692,7 +764,7 @@ function ResultsTab({ classes, exams }: { classes: ClassSection[]; exams: Exam[]
                             {a === null ? "—" : a.toFixed(1)}
                           </TableCell>
                         ))}
-                        <TableCell className="text-center text-muted-foreground" colSpan={5}>
+                        <TableCell className="text-center text-muted-foreground" colSpan={6}>
                           {classAvg.toFixed(1)}% average · grade {gradeOf(classAvg)}
                         </TableCell>
                       </TableRow>
@@ -701,7 +773,7 @@ function ResultsTab({ classes, exams }: { classes: ClassSection[]; exams: Exam[]
                 </div>
               )}
               <p className="px-4 py-3 text-xs text-muted-foreground">
-                Pass requires at least {PASS_SUBJECT_PCT}% in every subject. Click any student row to open their report card.
+                Pass requires at least {PASS_SUBJECT_PCT}% in every subject. Click any student row to open their report card — use the WhatsApp button to send a parent their child's result directly.
               </p>
             </CardContent>
           </Card>
@@ -796,11 +868,20 @@ function ResultsTab({ classes, exams }: { classes: ClassSection[]; exams: Exam[]
                 </div>
               </div>
 
-              <div className="flex justify-between items-center">
+              <div className="flex flex-wrap justify-between items-center gap-2">
                 <p className="text-xs text-muted-foreground">Issued on {new Date().toLocaleDateString()}</p>
-                <Button variant="outline" onClick={() => window.print()}>
-                  <Printer className="mr-2 h-4 w-4" /> Print Report Card
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    className="text-emerald-700 border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+                    onClick={() => report && sendRow(report)}
+                  >
+                    <MessageCircle className="mr-2 h-4 w-4" /> Send on WhatsApp
+                  </Button>
+                  <Button variant="outline" onClick={() => window.print()}>
+                    <Printer className="mr-2 h-4 w-4" /> Print Report Card
+                  </Button>
+                </div>
               </div>
             </div>
           )}

@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
   const students = await db.student.findMany({
     where: { classId, status: "ACTIVE" },
     orderBy: { rollNo: "asc" },
-    select: { id: true, rollNo: true, name: true, fatherName: true },
+    select: { id: true, rollNo: true, name: true, fatherName: true, phone: true },
   });
 
   const results = exams.length
