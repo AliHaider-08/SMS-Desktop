@@ -104,18 +104,58 @@ async function main() {
     });
   }
 
-  // one exam with results
-  const exam = await db.exam.create({
-    data: { title: "Mid Term 2026", term: "Mid Term", classId: cFive.id, subject: "Mathematics", maxMarks: 100 },
-  });
-  const classFiveStudents = students.filter((s) => s.classId === cFive.id);
-  const marks = [82, 74, 55, 91];
-  for (let i = 0; i < classFiveStudents.length; i++) {
-    const m = marks[i] ?? 60;
-    const grade = m >= 80 ? "A+" : m >= 70 ? "A" : m >= 60 ? "B" : m >= 50 ? "C" : m >= 40 ? "D" : "F";
-    await db.examResult.create({
-      data: { examId: exam.id, studentId: classFiveStudents[i].id, marksObtained: m, grade },
-    });
+  // exams: per class, multiple subjects under one exam title -> full class result
+  const gradeOf = (p: number) =>
+    p >= 80 ? "A+" : p >= 70 ? "A" : p >= 60 ? "B" : p >= 50 ? "C" : p >= 40 ? "D" : "F";
+
+  const examPlan: Array<{ classId: string; title: string; term: string; subjects: Array<{ subject: string; maxMarks: number }> }> = [
+    {
+      classId: cFive.id, title: "Mid Term 2026", term: "Mid Term",
+      subjects: [
+        { subject: "Mathematics", maxMarks: 100 },
+        { subject: "English", maxMarks: 100 },
+        { subject: "Science", maxMarks: 100 },
+        { subject: "Urdu", maxMarks: 100 },
+      ],
+    },
+    {
+      classId: cNursery.id, title: "Mid Term 2026", term: "Mid Term",
+      subjects: [
+        { subject: "English", maxMarks: 50 },
+        { subject: "Mathematics", maxMarks: 50 },
+        { subject: "Urdu", maxMarks: 50 },
+      ],
+    },
+  ];
+
+  const roster: Record<string, Array<{ id: string }>> = {
+    [cFive.id]: students.filter((s) => s.classId === cFive.id),
+    [cNursery.id]: students.filter((s) => s.classId === cNursery.id),
+  };
+
+  for (const plan of examPlan) {
+    const classStudents = roster[plan.classId] || [];
+    for (const subj of plan.subjects) {
+      const exam = await db.exam.create({
+        data: {
+          title: plan.title,
+          term: plan.term,
+          classId: plan.classId,
+          subject: subj.subject,
+          maxMarks: subj.maxMarks,
+          examDate: new Date(),
+        },
+      });
+      for (let si = 0; si < classStudents.length; si++) {
+        // varied deterministic marks between ~45% and ~95% of max
+        const pctv = 45 + ((si * 19 + subj.subject.length * 7) % 51);
+        const m = Math.round((pctv / 100) * subj.maxMarks);
+        const p = (m / subj.maxMarks) * 100;
+        await db.examResult.create({
+          data: { examId: exam.id, studentId: classStudents[si].id, marksObtained: m, grade: gradeOf(p) },
+        });
+      }
+    }
   }
 
   // expenses

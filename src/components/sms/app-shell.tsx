@@ -86,7 +86,7 @@ export default function AppShell({ license: initial }: { license: LicenseInfo })
     <div className="min-h-screen flex flex-col bg-muted/30">
       {/* Trial banner */}
       {license.state === "trial" && (
-        <div className="bg-amber-100/70 border-b border-amber-200">
+          <div className="border-b border-amber-200 bg-amber-100/70 print:hidden">
           <div className="container mx-auto max-w-7xl px-4 py-2 flex flex-wrap items-center gap-3 text-sm">
             <span className="flex items-center gap-2 font-medium text-amber-900">
               <AlertTriangle className="h-4 w-4" />
@@ -121,7 +121,7 @@ export default function AppShell({ license: initial }: { license: LicenseInfo })
       <div className="flex-1 flex flex-col lg:flex-row">
         {/* Sidebar */}
         <aside
-          className={`${menuOpen ? "block" : "hidden"} lg:block w-full lg:w-64 shrink-0 border-r bg-card lg:h-auto`}
+          className={`${menuOpen ? "block" : "hidden"} lg:block w-full lg:w-64 shrink-0 border-r bg-card lg:h-auto print:hidden`}
         >
           <div className="p-4 flex items-center gap-3 border-b">
             <div className="h-10 w-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
@@ -160,7 +160,7 @@ export default function AppShell({ license: initial }: { license: LicenseInfo })
         {/* Content */}
         <div className="flex-1 min-w-0">
           {/* Mobile top bar */}
-          <div className="lg:hidden flex items-center justify-between border-b bg-card px-4 py-2 sticky top-0 z-10">
+          <div className="lg:hidden flex items-center justify-between border-b bg-card px-4 py-2 sticky top-0 z-10 print:hidden">
             <button
               className="text-sm font-medium px-3 py-1.5 rounded-md border"
               onClick={() => setMenuOpen((v) => !v)}
@@ -180,7 +180,7 @@ export default function AppShell({ license: initial }: { license: LicenseInfo })
         </div>
       </div>
 
-      <footer className="mt-auto border-t bg-card py-3 text-center text-xs text-muted-foreground">
+      <footer className="mt-auto border-t bg-card py-3 text-center text-xs text-muted-foreground print:hidden">
         School Manager &copy; 2026 &mdash; {license.state === "activated" ? "Licensed copy" : "Trial version"} &mdash; All amounts in PKR (Rs.)
       </footer>
     </div>

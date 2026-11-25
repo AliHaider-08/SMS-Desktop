@@ -120,3 +120,30 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* ---------- print: only the print-area (result sheet / report card) ---------- */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #print-area,
+  #print-area * {
+    visibility: visible;
+  }
+  #print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  #print-area table {
+    border-collapse: collapse;
+  }
+  #print-area th,
+  #print-area td {
+    border: 1px solid #999;
+    padding: 4px 8px;
+  }
+}

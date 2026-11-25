@@ -134,8 +134,8 @@ model Exam {
   id        String   @id @default(cuid())
   title     String // "Mid Term 2026"
   term      String? // Mid / Final
-  classId   String?
-  class     ClassSection? @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classId   String
+  class     ClassSection @relation(fields: [classId], references: [id], onDelete: Cascade)
   subject   String
   maxMarks  Float    @default(100)
   examDate  DateTime?

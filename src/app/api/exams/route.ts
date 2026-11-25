@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 
 export async function GET() {
   const exams = await db.exam.findMany({
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ title: "asc" }, { subject: "asc" }],
     include: {
       class: true,
       _count: { select: { results: true } },
@@ -15,14 +15,16 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const b = await req.json();
-    if (!b?.title || !b?.subject) {
-      return NextResponse.json({ error: "Title and subject are required" }, { status: 400 });
+    if (!b?.title || !b?.subject || !b?.classId) {
+      return NextResponse.json({ error: "Title, class and subject are required" }, { status: 400 });
     }
+    const cls = await db.classSection.findUnique({ where: { id: b.classId } });
+    if (!cls) return NextResponse.json({ error: "Selected class does not exist" }, { status: 400 });
     const created = await db.exam.create({
       data: {
         title: String(b.title).trim(),
         term: b.term || null,
-        classId: b.classId || null,
+        classId: cls.id,
         subject: String(b.subject).trim(),
         maxMarks: Number(b.maxMarks) || 100,
         examDate: b.examDate ? new Date(b.examDate) : null,
