@@ -113,14 +113,14 @@ export default function Dashboard({ onNavigate }: { onNavigate: (m: string) => v
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+          <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-slate-900 via-emerald-800 to-teal-700 bg-clip-text text-transparent">Dashboard</h1>
           <p className="text-sm text-muted-foreground">Overview for {monthLabel(data.month)}</p>
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label} className="hover:shadow-md transition-shadow">
+          <Card key={s.label} className="hover:shadow-lg hover:-translate-y-0.5 transition-all border-border/60">
             <CardContent className="p-5">
               <div className="flex items-start justify-between">
                 <div className="space-y-1 min-w-0">
@@ -159,7 +159,7 @@ export default function Dashboard({ onNavigate }: { onNavigate: (m: string) => v
                     <span className="font-semibold">{rs(row.value)}</span>
                   </div>
                   <div className="h-3 rounded-full bg-muted overflow-hidden">
-                    <div className={`h-full rounded-full ${row.cls}`} style={{ width: `${(row.value / max) * 100}%` }} />
+                    <div className={`h-full rounded-full ${row.cls} transition-all`} style={{ width: `${(row.value / max) * 100}%` }} />
                   </div>
                 </div>
               );

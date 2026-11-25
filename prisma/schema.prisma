@@ -37,6 +37,8 @@ model ClassSection {
   teacherId String?
   teacher   Teacher?  @relation(fields: [teacherId], references: [id], onDelete: SetNull)
   exams     Exam[]
+  subjectTeachers SubjectTeacher[]
+  timetableEntries TimetableEntry[]
 }
 
 // ---------------- Students & Fees ----------------
@@ -90,6 +92,8 @@ model Teacher {
   status    String    @default("ACTIVE")
   classes   ClassSection[]
   salaries  SalaryPayment[]
+  subjectClasses SubjectTeacher[]
+  timetableSlots TimetableEntry[]
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 }
@@ -155,6 +159,35 @@ model ExamResult {
   createdAt DateTime @default(now())
 
   @@unique([examId, studentId])
+}
+
+// ---------------- Subject Teachers & Timetable ----------------
+
+// which teacher teaches which subject in which class (e.g. Maths teacher for Nursery, 1, 2)
+model SubjectTeacher {
+  id        String  @id @default(cuid())
+  teacherId  String
+  teacher   Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  classId    String
+  class      ClassSection @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subject   String
+
+  @@unique([teacherId, classId, subject])
+  @@index([classId])
+}
+
+// one timetable cell: class X day X period
+model TimetableEntry {
+  id        String  @id @default(cuid())
+  classId   String
+  class     ClassSection @relation(fields: [classId], references: [id], onDelete: Cascade)
+  day       Int // 1=Mon ... 6=Sat
+  period    Int // 1..periodsPerDay
+  subject   String
+  teacherId String?
+  teacher   Teacher? @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+
+  @@unique([classId, day, period])
 }
 
 // ---------------- Expenses & Accounts ----------------

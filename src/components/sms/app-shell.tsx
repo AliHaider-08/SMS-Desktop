@@ -16,6 +16,7 @@ import {
   ClipboardList,
   Landmark,
   AlertTriangle,
+  CalendarClock,
 } from "lucide-react";
 import { api, monthLabel, monthStr } from "@/lib/sms";
 import type { LicenseInfo } from "./license-gate";
@@ -27,6 +28,7 @@ import SalariesModule from "./salaries";
 import AttendanceModule from "./attendance";
 import ExamsModule from "./exams";
 import ExpensesModule from "./expenses";
+import TimetableModule from "./timetable";
 
 const MODULES = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -36,6 +38,7 @@ const MODULES = [
   { id: "salaries", label: "Teacher Salaries", icon: Wallet },
   { id: "attendance", label: "Attendance", icon: CalendarCheck },
   { id: "exams", label: "Exams & Results", icon: ClipboardList },
+  { id: "timetable", label: "Timetable", icon: CalendarClock },
   { id: "expenses", label: "Expenses & Accounts", icon: Landmark },
 ] as const;
 
@@ -64,9 +67,10 @@ export default function AppShell({ license: initial }: { license: LicenseInfo })
     return null; // page.tsx renders the gate for none/locked
   }
 
-  const trialPct = license.state === "trial" && license.trialDaysLeft != null
-    ? (license.trialDaysLeft / (license.trialDays || 3)) * 100
-    : 0;
+  const trialPct =
+    license.state === "trial" && license.trialDaysLeft != null
+      ? (license.trialDaysLeft / (license.trialDays || 3)) * 100
+      : 0;
 
   function renderModule() {
     switch (active) {
@@ -77,16 +81,17 @@ export default function AppShell({ license: initial }: { license: LicenseInfo })
       case "salaries": return <SalariesModule />;
       case "attendance": return <AttendanceModule />;
       case "exams": return <ExamsModule />;
+      case "timetable": return <TimetableModule />;
       case "expenses": return <ExpensesModule />;
       default: return <Dashboard onNavigate={() => {}} />;
     }
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-muted/30">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-emerald-50/40 to-slate-100">
       {/* Trial banner */}
       {license.state === "trial" && (
-          <div className="border-b border-amber-200 bg-amber-100/70 print:hidden">
+        <div className="border-b border-amber-200 bg-amber-100/70 print:hidden">
           <div className="container mx-auto max-w-7xl px-4 py-2 flex flex-wrap items-center gap-3 text-sm">
             <span className="flex items-center gap-2 font-medium text-amber-900">
               <AlertTriangle className="h-4 w-4" />
@@ -121,15 +126,15 @@ export default function AppShell({ license: initial }: { license: LicenseInfo })
       <div className="flex-1 flex flex-col lg:flex-row">
         {/* Sidebar */}
         <aside
-          className={`${menuOpen ? "block" : "hidden"} lg:block w-full lg:w-64 shrink-0 border-r bg-card lg:h-auto print:hidden`}
+          className={`${menuOpen ? "block" : "hidden"} lg:block w-full lg:w-64 shrink-0 border-r bg-card lg:h-auto print:hidden lg:bg-gradient-to-b lg:from-slate-900 lg:to-slate-950 lg:border-slate-800 lg:shadow-xl`}
         >
-          <div className="p-4 flex items-center gap-3 border-b">
-            <div className="h-10 w-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+          <div className="p-4 flex items-center gap-3 border-b lg:border-slate-800">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/25">
               <GraduationCap className="h-6 w-6" />
             </div>
             <div>
-              <div className="font-bold leading-tight">School Manager</div>
-              <div className="text-[11px] text-muted-foreground">
+              <div className="font-bold leading-tight lg:text-white">School Manager</div>
+              <div className="text-[11px] text-muted-foreground lg:text-emerald-400/80">
                 {license.state === "activated" ? "Licensed" : "Trial version"}
               </div>
             </div>
@@ -139,11 +144,11 @@ export default function AppShell({ license: initial }: { license: LicenseInfo })
               <button
                 key={m.id}
                 onClick={() => { setActive(m.id); setMenuOpen(false); }}
-                className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors text-left ${
+                className={
                   active === m.id
-                    ? "bg-emerald-600 text-white shadow-sm"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
+                    ? "w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-left bg-emerald-600 text-white lg:bg-gradient-to-r lg:from-emerald-600 lg:to-teal-600 lg:shadow-md lg:shadow-emerald-600/25"
+                    : "w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-left text-muted-foreground hover:bg-muted hover:text-foreground lg:hover:bg-slate-800/70 lg:hover:text-white"
+                }
                 aria-current={active === m.id ? "page" : undefined}
               >
                 <m.icon className="h-4 w-4 shrink-0" />
@@ -151,8 +156,8 @@ export default function AppShell({ license: initial }: { license: LicenseInfo })
               </button>
             ))}
           </nav>
-          <div className="p-4 border-t text-xs text-muted-foreground hidden lg:block">
-            <p>Current month: <span className="font-medium text-foreground">{monthLabel(monthStr())}</span></p>
+          <div className="p-4 border-t text-xs text-muted-foreground hidden lg:block lg:border-slate-800 lg:text-slate-400">
+            <p>Current month: <span className="font-medium lg:text-emerald-300">{monthLabel(monthStr())}</span></p>
             <p className="mt-1">Currency: PKR (Rs.)</p>
           </div>
         </aside>
@@ -180,7 +185,7 @@ export default function AppShell({ license: initial }: { license: LicenseInfo })
         </div>
       </div>
 
-      <footer className="mt-auto border-t bg-card py-3 text-center text-xs text-muted-foreground print:hidden">
+      <footer className="mt-auto border-t bg-gradient-to-r from-slate-900 to-slate-950 py-3 text-center text-xs text-slate-400 print:hidden">
         School Manager &copy; 2026 &mdash; {license.state === "activated" ? "Licensed copy" : "Trial version"} &mdash; All amounts in PKR (Rs.)
       </footer>
     </div>
