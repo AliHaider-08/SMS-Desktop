@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -13,20 +7,164 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+// ---------------- License / Product key ----------------
+
+model AppSetting {
+  id             String  @id @default(cuid())
+  key            String  @unique
+  value          String
 }
 
-model Post {
+model ProductKey {
+  id          String    @id @default(cuid())
+  key         String    @unique
+  label       String?
+  durationDays Int      @default(365) // validity period after activation
+  isUsed      Boolean   @default(false)
+  usedAt      DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+// ---------------- School structure ----------------
+
+model ClassSection {
+  id        String    @id @default(cuid())
+  name      String    @unique // e.g. "Class 5 - A"
+  roomNo    String?
+  createdAt DateTime  @default(now())
+  students  Student[]
+  teacherId String?
+  teacher   Teacher?  @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  exams     Exam[]
+}
+
+// ---------------- Students & Fees ----------------
+
+model Student {
+  id          String    @id @default(cuid())
+  rollNo      String    @unique
+  name        String
+  fatherName  String
+  phone       String?
+  classId     String?
+  class       ClassSection? @relation(fields: [classId], references: [id], onDelete: SetNull)
+  monthlyFee  Float     @default(0)
+  admissionDate DateTime @default(now())
+  status      String    @default("ACTIVE") // ACTIVE | LEFT
+  feePayments FeePayment[]
+  results     ExamResult[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model FeePayment {
+  id         String   @id @default(cuid())
+  studentId  String
+  student    Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  month      String // "2026-11"
+  amount     Float
+  discount   Float    @default(0)
+  paidAmount Float    @default(0)
+  status     String   @default("UNPAID") // PAID | PARTIAL | UNPAID
+  paidAt     DateTime?
+  method     String?  // Cash / Bank / Easypaisa / JazzCash
+  note       String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([studentId, month])
+}
+
+// ---------------- Teachers & Salary ----------------
+
+model Teacher {
+  id        String    @id @default(cuid())
+  empNo     String    @unique
+  name      String
+  subject   String?
+  phone     String?
+  email     String?
+  salary    Float     @default(0)
+  joinDate  DateTime  @default(now())
+  status    String    @default("ACTIVE")
+  classes   ClassSection[]
+  salaries  SalaryPayment[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model SalaryPayment {
+  id         String   @id @default(cuid())
+  teacherId  String
+  teacher    Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  month      String // "2026-11"
+  baseSalary Float
+  bonus      Float    @default(0)
+  deduction  Float    @default(0)
+  netPaid    Float    @default(0)
+  status     String   @default("UNPAID") // PAID | UNPAID
+  paidAt     DateTime?
+  method     String?
+  note       String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([teacherId, month])
+}
+
+// ---------------- Attendance ----------------
+
+model Attendance {
+  id         String   @id @default(cuid())
+  personType String // STUDENT | TEACHER
+  personId   String // student id or teacher id
+  date       String // "2026-11-26"
+  status     String // PRESENT | ABSENT | LEAVE
+  note       String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([date, personType, personId])
+}
+
+// ---------------- Exams & Results ----------------
+
+model Exam {
+  id        String   @id @default(cuid())
+  title     String // "Mid Term 2026"
+  term      String? // Mid / Final
+  classId   String?
+  class     ClassSection? @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subject   String
+  maxMarks  Float    @default(100)
+  examDate  DateTime?
+  results   ExamResult[]
+  createdAt DateTime @default(now())
+}
+
+model ExamResult {
+  id       String  @id @default(cuid())
+  examId   String
+  exam     Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId String
+  student  Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  marksObtained Float
+  grade    String?
+  note     String?
+  createdAt DateTime @default(now())
+
+  @@unique([examId, studentId])
+}
+
+// ---------------- Expenses & Accounts ----------------
+
+model Expense {
   id        String   @id @default(cuid())
   title     String
-  content   String?
-  published Boolean  @default(false)
-  authorId  String
+  category  String // Electricity / Rent / Supplies / Maintenance / Other
+  amount    Float
+  date      DateTime @default(now())
+  note      String?
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 }
