@@ -1,16 +1,9 @@
 // Full school seed: Nursery -> Class 8, 30 students/class, 8 subjects,
 // 24 subject teachers (each subject -> 3 groups of 3 classes), exams + marks.
 // Wipes previous demo data first.
-import crypto from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 
 const db = new PrismaClient();
-
-function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
-  return `${salt}:${derived}`;
-}
 
 const CLASSES = ["Nursery", "Class 1", "Class 2", "Class 3", "Class 4", "Class 5", "Class 6", "Class 7", "Class 8"];
 const SUBJECTS = ["English", "Urdu", "Mathematics", "Science", "Islamiat", "Social Studies", "Computer", "Arts & Crafts"];
@@ -186,18 +179,6 @@ function main() {
       { title: "Lab Maintenance", category: "Maintenance", amount: 9500 },
     ];
     for (const e of EXP) await db.expense.create({ data: e });
-
-    // ---- demo users for quick review (password: password123) ----
-    if ((await db.user.count()) === 0) {
-      const pw = hashPassword("password123");
-      await db.user.createMany({
-        data: [
-          { username: "admin", name: "Principal Admin", passwordHash: pw, role: "ADMIN", isActive: true },
-          { username: "accountant", name: "Sara Accountant", passwordHash: pw, role: "ACCOUNTANT", isActive: true },
-          { username: "teacher", name: "Tariq Teacher", passwordHash: pw, role: "TEACHER", isActive: true },
-        ],
-      });
-    }
 
     const c = await db.classSection.count();
     const s = await db.student.count();
