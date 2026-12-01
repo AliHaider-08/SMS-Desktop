@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
 
 // GET ?date=YYYY-MM-DD&type=STUDENT|TEACHER
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
   const date = req.nextUrl.searchParams.get("date") || new Date().toISOString().slice(0, 10);
   const type = (req.nextUrl.searchParams.get("type") || "STUDENT").toUpperCase();
 
@@ -14,6 +17,8 @@ export async function GET(req: NextRequest) {
 
 // POST { date, type, entries: [{personId, status, note}] } -> bulk mark
 export async function POST(req: NextRequest) {
+  const auth = await requireAuth(["ADMIN", "TEACHER"]);
+  if (auth.error) return auth.error;
   try {
     const b = await req.json();
     const date = b?.date;

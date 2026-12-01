@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await requireAuth(["ADMIN"]);
+  if (auth.error) return auth.error;
   const { id } = await params;
   try {
     const b = await req.json();
@@ -23,6 +26,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await requireAuth(["ADMIN"]);
+  if (auth.error) return auth.error;
   const { id } = await params;
   try {
     await db.attendance.deleteMany({ where: { personId: id, personType: "TEACHER" } });

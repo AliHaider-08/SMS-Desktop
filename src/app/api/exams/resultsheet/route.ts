@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
 
 // GET ?classId=..&title=.. -> full class result sheet
 // returns the class, all exams (subjects) of that exam title, all active students and their results
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth(["ADMIN", "TEACHER"]);
+  if (auth.error) return auth.error;
   const classId = req.nextUrl.searchParams.get("classId");
   const title = req.nextUrl.searchParams.get("title");
   if (!classId || !title) {

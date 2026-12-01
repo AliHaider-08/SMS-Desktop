@@ -26,6 +26,30 @@ model ProductKey {
   createdAt   DateTime  @default(now())
 }
 
+// ---------------- Users & Audit ----------------
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("ADMIN") // ADMIN | ACCOUNTANT | TEACHER
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  username  String?
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  createdAt DateTime @default(now())
+}
+
 // ---------------- School structure ----------------
 
 model ClassSection {

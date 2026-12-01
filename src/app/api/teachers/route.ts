@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
   const q = req.nextUrl.searchParams.get("q")?.trim();
   const teachers = await db.teacher.findMany({
     where: q ? { OR: [{ name: { contains: q } }, { empNo: { contains: q } }, { subject: { contains: q } }] } : {},
@@ -12,6 +15,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAuth(["ADMIN"]);
+  if (auth.error) return auth.error;
   try {
     const b = await req.json();
     if (!b?.name || !b?.empNo) return NextResponse.json({ error: "Name and employee no are required" }, { status: 400 });

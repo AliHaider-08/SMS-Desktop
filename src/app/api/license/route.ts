@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getLicenseStatus, setSetting, activateWithKey, TRIAL_DAYS } from "@/lib/license";
+import { recordAudit, requireAuth } from "@/lib/auth";
 
 // GET current license status
 export async function GET() {
@@ -34,8 +35,16 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "reset-license") {
+      const auth = await requireAuth(["ADMIN"]);
+      if (auth.error) return auth.error;
       await db.appSetting.deleteMany({
         where: { key: { in: ["license_state", "trial_started_at", "activated_key", "activated_at", "activated_expires"] } },
+      });
+      await recordAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: "RESET_LICENSE",
+        entity: "License",
       });
       return NextResponse.json({ ok: true, message: "License reset." });
     }

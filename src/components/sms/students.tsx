@@ -11,8 +11,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { UserPlus, Search, Pencil, Trash2, Users, Phone } from "lucide-react";
-import { api, rs, type ClassSection, type Student } from "@/lib/sms";
+import { UserPlus, Search, Pencil, Trash2, Users, Phone, Download } from "lucide-react";
+import { api, downloadCsv, rs, type ClassSection, type Student } from "@/lib/sms";
 import ClassesManager from "./classes-manager";
 
 const emptyForm = { name: "", fatherName: "", rollNo: "", phone: "", classId: "none", monthlyFee: "" };
@@ -121,6 +121,27 @@ export default function StudentsModule() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2 items-center">
+          <Button
+            variant="outline"
+            disabled={!filtered.length}
+            onClick={() =>
+              downloadCsv(
+                `students-${new Date().toISOString().slice(0, 10)}.csv`,
+                ["Roll No", "Name", "Father Name", "Class", "Phone", "Monthly Fee", "Status"],
+                filtered.map((s) => [
+                  s.rollNo,
+                  s.name,
+                  s.fatherName,
+                  s.class?.name || "",
+                  s.phone || "",
+                  s.monthlyFee,
+                  s.status,
+                ])
+              )
+            }
+          >
+            <Download className="mr-2 h-4 w-4" /> Export CSV
+          </Button>
           <ClassesManager />
           <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={openAdd}>
             <UserPlus className="mr-2 h-4 w-4" /> Add Student

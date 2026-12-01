@@ -52,3 +52,6 @@ prompt
 server.log
 # Skills directory
 /skills/
+
+# Vendor private key (never ship to clients)
+scripts/vendor-private.pem

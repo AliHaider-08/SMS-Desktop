@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { GraduationCap, KeyRound, Sparkles, ShieldCheck, AlertTriangle } from "lucide-react";
+import { GraduationCap, KeyRound, Sparkles, ShieldCheck, AlertTriangle, Copy, Check } from "lucide-react";
 import { api } from "@/lib/sms";
 
 export type LicenseInfo = {
@@ -14,12 +14,20 @@ export type LicenseInfo = {
   trialDaysLeft: number | null;
   trialDays: number;
   expiresAt: string | null;
+  machineId?: string;
 };
 
-export default function LicenseGate({ onLicensed }: { onLicensed: (info: LicenseInfo) => void }) {
+export default function LicenseGate({
+  machineId,
+  onLicensed,
+}: {
+  machineId?: string;
+  onLicensed: (info: LicenseInfo) => void;
+}) {
   const [key, setKey] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   async function startTrial() {
     setBusy(true);
@@ -108,15 +116,38 @@ export default function LicenseGate({ onLicensed }: { onLicensed: (info: License
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
+              {machineId && (
+                <div className="rounded-lg border bg-muted/50 p-3 flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium">
+                      This PC Machine ID
+                    </p>
+                    <p className="font-mono text-sm font-semibold tracking-wider">{machineId}</p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(machineId);
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    }}
+                  >
+                    {copied ? <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" /> : <Copy className="h-3.5 w-3.5 mr-1" />}
+                    {copied ? "Copied" : "Copy"}
+                  </Button>
+                </div>
+              )}
               <div className="space-y-2">
                 <Label htmlFor="product-key">Product Key</Label>
                 <Input
                   id="product-key"
-                  placeholder="XXXX-XXXX-XXXX-XXXX"
+                  placeholder="Paste license key (SMS1....)"
                   value={key}
-                  onChange={(e) => setKey(e.target.value.toUpperCase())}
+                  onChange={(e) => setKey(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && key.trim() && activate()}
-                  className="font-mono tracking-widest text-center h-11"
+                  className="font-mono text-center h-11"
                 />
                 {error && (
                   <p className="text-sm text-destructive flex items-center gap-1.5">

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
 
 // POST /api/timetable/generate -> build the whole school's weekly timetable
 // using the principal's config (start, periods, break) and subject-teacher
@@ -10,6 +11,8 @@ const KEY = "timetable_config";
 const DEFAULTS = { start: "08:00", periodMinutes: 40, periodsPerDay: 8, breakAfter: 4, breakMinutes: 20, days: 6 };
 
 export async function POST() {
+  const auth = await requireAuth(["ADMIN"]);
+  if (auth.error) return auth.error;
   try {
     const row = await db.appSetting.findUnique({ where: { key: KEY } });
     const config = row ? { ...DEFAULTS, ...JSON.parse(row.value) } : DEFAULTS;

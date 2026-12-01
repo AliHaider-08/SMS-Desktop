@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
 
 export async function GET() {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
   const exams = await db.exam.findMany({
     orderBy: [{ title: "asc" }, { subject: "asc" }],
     include: {
@@ -13,6 +16,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAuth(["ADMIN", "TEACHER"]);
+  if (auth.error) return auth.error;
   try {
     const b = await req.json();
     if (!b?.title || !b?.subject || !b?.classId) {

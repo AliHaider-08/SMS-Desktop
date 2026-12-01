@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { recordAudit, requireAuth } from "@/lib/auth";
 
 function monthStr(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -7,6 +8,8 @@ function monthStr(d = new Date()) {
 
 // GET ?month= -> payroll for month
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth(["ADMIN", "ACCOUNTANT"]);
+  if (auth.error) return auth.error;
   const month = req.nextUrl.searchParams.get("month") || monthStr();
   const salaries = await db.salaryPayment.findMany({
     where: { month },
@@ -18,6 +21,8 @@ export async function GET(req: NextRequest) {
 
 // POST { month } -> generate payroll for all active teachers
 export async function POST(req: NextRequest) {
+  const auth = await requireAuth(["ADMIN", "ACCOUNTANT"]);
+  if (auth.error) return auth.error;
   try {
     const b = await req.json().catch(() => ({}));
     const month = b?.month || monthStr();
@@ -42,6 +47,8 @@ export async function POST(req: NextRequest) {
 
 // PATCH { id, bonus, deduction, method, note } -> pay salary
 export async function PATCH(req: NextRequest) {
+  const auth = await requireAuth(["ADMIN", "ACCOUNTANT"]);
+  if (auth.error) return auth.error;
   try {
     const b = await req.json();
     if (!b?.id) return NextResponse.json({ error: "id required" }, { status: 400 });
@@ -63,6 +70,14 @@ export async function PATCH(req: NextRequest) {
         method: b.method || sal.method,
         note: b.note ?? sal.note,
       },
+    });
+    await recordAudit({
+      userId: auth.user.id,
+      username: auth.user.username,
+      action: "PAY_SALARY",
+      entity: "SalaryPayment",
+      entityId: updated.id,
+      details: `${sal.teacher.name} (${updated.month}) -> ${updated.netPaid}`,
     });
     return NextResponse.json(updated);
   } catch (e) {

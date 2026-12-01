@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { recordAudit, requireAuth } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
   const q = req.nextUrl.searchParams.get("q")?.trim();
   const classId = req.nextUrl.searchParams.get("classId");
 
@@ -19,6 +22,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAuth(["ADMIN", "ACCOUNTANT"]);
+  if (auth.error) return auth.error;
   try {
     const b = await req.json();
     if (!b?.name || !b?.fatherName || !b?.rollNo) {
@@ -34,8 +39,20 @@ export async function POST(req: NextRequest) {
         monthlyFee: Number(b.monthlyFee) || 0,
       },
     });
+    await recordAudit({
+      userId: auth.user.id,
+      username: auth.user.username,
+      action: "CREATE_STUDENT",
+      entity: "Student",
+      entityId: created.id,
+      details: `${created.rollNo} - ${created.name}`,
+    });
     return NextResponse.json(created, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: "Roll no already exists" }, { status: 400 });
+  } catch (e: unknown) {
+    const code = typeof e === "object" && e !== null && "code" in e ? (e as { code?: string }).code : undefined;
+    if (code === "P2002") {
+      return NextResponse.json({ error: "Roll no already exists" }, { status: 400 });
+    }
+    return NextResponse.json({ error: "Failed to create student" }, { status: 400 });
   }
 }

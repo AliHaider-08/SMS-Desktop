@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
 
 // GET ?classId= -> timetable entries for one class (with teacher names)
 // GET (no classId) -> per-class entry counts
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
   const classId = req.nextUrl.searchParams.get("classId");
   if (!classId) {
     const counts = await db.timetableEntry.groupBy({

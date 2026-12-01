@@ -11,8 +11,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Receipt, FilePlus2, HandCoins, Search } from "lucide-react";
-import { api, rs, lastMonths, monthStr, monthLabel } from "@/lib/sms";
+import { Receipt, FilePlus2, HandCoins, Search, Download } from "lucide-react";
+import { api, downloadCsv, rs, lastMonths, monthStr, monthLabel } from "@/lib/sms";
 
 type Fee = {
   id: string;
@@ -114,9 +114,34 @@ export default function FeesModule() {
           </h1>
           <p className="text-sm text-muted-foreground">Generate monthly challans and record fee payments</p>
         </div>
-        <Button className="bg-emerald-600 hover:bg-emerald-700" disabled={busy} onClick={generate}>
-          <FilePlus2 className="mr-2 h-4 w-4" /> Generate Challans
-        </Button>
+        <div className="flex flex-wrap gap-2 items-center">
+          <Button
+            variant="outline"
+            disabled={!list.length}
+            onClick={() =>
+              downloadCsv(
+                `fees-${month}.csv`,
+                ["Roll No", "Student", "Class", "Month", "Amount", "Discount", "Paid", "Status", "Method"],
+                list.map((f) => [
+                  f.student.rollNo,
+                  f.student.name,
+                  f.student.class?.name || "",
+                  f.month,
+                  f.amount,
+                  f.discount,
+                  f.paidAmount,
+                  f.status,
+                  f.method || "",
+                ])
+              )
+            }
+          >
+            <Download className="mr-2 h-4 w-4" /> Export CSV
+          </Button>
+          <Button className="bg-emerald-600 hover:bg-emerald-700" disabled={busy} onClick={generate}>
+            <FilePlus2 className="mr-2 h-4 w-4" /> Generate Challans
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">

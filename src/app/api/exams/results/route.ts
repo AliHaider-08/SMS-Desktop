@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
 
 // GET ?examId= -> marks entry sheet for one exam (all students of the exam's class)
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth(["ADMIN", "TEACHER"]);
+  if (auth.error) return auth.error;
   const examId = req.nextUrl.searchParams.get("examId");
   if (!examId) return NextResponse.json({ error: "examId required" }, { status: 400 });
 
@@ -19,6 +22,8 @@ export async function GET(req: NextRequest) {
 
 // POST { examId, entries: [{studentId, marksObtained}] }
 export async function POST(req: NextRequest) {
+  const auth = await requireAuth(["ADMIN", "TEACHER"]);
+  if (auth.error) return auth.error;
   try {
     const b = await req.json();
     const examId = b?.examId;

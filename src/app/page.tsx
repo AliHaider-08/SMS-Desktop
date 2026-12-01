@@ -2,18 +2,46 @@
 
 import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api } from "@/lib/sms";
+import { api, type AuthUser, type SchoolSettings } from "@/lib/sms";
 import LicenseGate, { type LicenseInfo } from "@/components/sms/license-gate";
+import LoginGate from "@/components/sms/login-gate";
 import AppShell from "@/components/sms/app-shell";
+
+const DEFAULT_SCHOOL: SchoolSettings = {
+  schoolName: "School Manager",
+  schoolAddress: "",
+  schoolPhone: "",
+  schoolTagline: "School Management System",
+  currencySymbol: "Rs.",
+};
 
 export default function Home() {
   const [license, setLicense] = useState<LicenseInfo | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [needsSetup, setNeedsSetup] = useState(false);
+  const [school, setSchool] = useState<SchoolSettings>(DEFAULT_SCHOOL);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api<LicenseInfo>("/api/license")
-      .then(setLicense)
-      .catch(() => setLicense({ state: "locked", trialDaysLeft: 0, trialDays: 3, expiresAt: null }))
+    Promise.all([
+      api<LicenseInfo>("/api/license").catch(() => ({
+        state: "locked" as const,
+        trialDaysLeft: 0,
+        trialDays: 3,
+        expiresAt: null,
+      })),
+      api<{ needsSetup: boolean; user: AuthUser | null }>("/api/auth/me").catch(() => ({
+        needsSetup: false,
+        user: null,
+      })),
+      api<SchoolSettings>("/api/settings").catch(() => DEFAULT_SCHOOL),
+    ])
+      .then(([lic, auth, sch]) => {
+        setLicense(lic);
+        setNeedsSetup(auth.needsSetup);
+        setUser(auth.user);
+        setSchool(sch);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -31,8 +59,32 @@ export default function Home() {
   }
 
   if (!license || license.state === "none" || license.state === "locked") {
-    return <LicenseGate onLicensed={setLicense} />;
+    return <LicenseGate machineId={license?.machineId} onLicensed={setLicense} />;
   }
 
-  return <AppShell license={license} />;
+  if (!user) {
+    return (
+      <LoginGate
+        needsSetup={needsSetup}
+        school={school}
+        onAuthenticated={(u) => {
+          setNeedsSetup(false);
+          setUser(u);
+        }}
+      />
+    );
+  }
+
+  return (
+    <AppShell
+      license={license}
+      user={user}
+      school={school}
+      onSchoolUpdate={setSchool}
+      onLogout={async () => {
+        await api("/api/auth/logout", { method: "POST" }).catch(() => {});
+        setUser(null);
+      }}
+    />
+  );
 }

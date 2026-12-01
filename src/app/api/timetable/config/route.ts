@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
 
 // GET /api/timetable/config -> principal's school timings config
 // PUT { start, periodMinutes, periodsPerDay, breakAfter, breakMinutes, days }
@@ -7,12 +8,16 @@ const KEY = "timetable_config";
 const DEFAULTS = { start: "08:00", periodMinutes: 40, periodsPerDay: 8, breakAfter: 4, breakMinutes: 20, days: 6 };
 
 export async function GET() {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
   const row = await db.appSetting.findUnique({ where: { key: KEY } });
   const config = row ? { ...DEFAULTS, ...JSON.parse(row.value) } : DEFAULTS;
   return NextResponse.json(config);
 }
 
 export async function PUT(req: NextRequest) {
+  const auth = await requireAuth(["ADMIN"]);
+  if (auth.error) return auth.error;
   try {
     const b = await req.json();
     const start = String(b?.start || DEFAULTS.start).trim();
