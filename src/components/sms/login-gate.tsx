@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { GraduationCap, Lock, ShieldCheck, UserPlus } from "lucide-react";
+import { Lock, ShieldCheck, UserPlus } from "lucide-react";
 import { api, type AuthUser, type SchoolSettings } from "@/lib/sms";
 
 export default function LoginGate({
@@ -46,8 +47,14 @@ export default function LoginGate({
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-950 to-emerald-950 p-4">
       <Card className="w-full max-w-md shadow-2xl border-slate-800 bg-card/95 backdrop-blur">
         <CardHeader className="text-center space-y-2">
-          <div className="mx-auto h-14 w-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/25">
-            {needsSetup ? <UserPlus className="h-7 w-7" /> : <GraduationCap className="h-7 w-7" />}
+          <div className="mx-auto h-14 w-14 overflow-hidden rounded-2xl bg-white shadow-lg shadow-emerald-500/25">
+            <Image
+              src="/ncs-logo.jpg"
+              alt="National College of Science logo"
+              width={56}
+              height={56}
+              className="h-full w-full object-contain"
+            />
           </div>
           <CardTitle className="text-2xl">{school.schoolName || "School Manager"}</CardTitle>
           <CardDescription>

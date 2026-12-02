@@ -8,9 +8,9 @@ export const metadata: Metadata = {
   keywords: ["School Management", "Fees", "Salary", "Attendance", "Exams", "Timetable", "Expenses"],
   authors: [{ name: "School Manager" }],
   icons: {
-    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
-    shortcut: "/favicon.svg",
-    apple: "/favicon.svg",
+    icon: [{ url: "/ncs-logo.jpg", type: "image/jpeg" }],
+    shortcut: "/ncs-logo.jpg",
+    apple: "/ncs-logo.jpg",
   },
 };
 

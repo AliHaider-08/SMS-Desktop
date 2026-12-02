@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,7 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { ClipboardList, Plus, Trash2, Save, ArrowLeft, Printer, FileBarChart2, GraduationCap, MessageCircle } from "lucide-react";
+import { ClipboardList, Plus, Trash2, Save, ArrowLeft, Printer, FileBarChart2, MessageCircle } from "lucide-react";
 import { api, type ClassSection } from "@/lib/sms";
 
 type Exam = {
@@ -680,7 +681,13 @@ function ResultsTab({ classes, exams }: { classes: ClassSection[]; exams: Exam[]
               {/* print-only header */}
               <div className="hidden print:block text-center border-b pb-3 mb-3">
                 <div className="flex items-center justify-center gap-2">
-                  <GraduationCap className="h-7 w-7" />
+                  <Image
+                    src="/ncs-logo.jpg"
+                    alt="National College of Science logo"
+                    width={28}
+                    height={28}
+                    className="h-7 w-7 object-contain"
+                  />
                   <h2 className="text-xl font-bold">School Manager — The Educators</h2>
                 </div>
                 <p className="text-sm mt-1">Class Result Sheet — {sheet.class.name} — {sheet.title}</p>
@@ -793,8 +800,14 @@ function ResultsTab({ classes, exams }: { classes: ClassSection[]; exams: Exam[]
               {/* card header */}
               <div className="flex items-center justify-between border-b pb-3">
                 <div className="flex items-center gap-2">
-                  <div className="h-10 w-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
-                    <GraduationCap className="h-6 w-6" />
+                  <div className="h-10 w-10 overflow-hidden rounded-xl bg-white">
+                    <Image
+                      src="/ncs-logo.jpg"
+                      alt=""
+                      width={40}
+                      height={40}
+                      className="h-full w-full object-contain"
+                    />
                   </div>
                   <div>
                     <p className="font-bold leading-tight">School Manager</p>

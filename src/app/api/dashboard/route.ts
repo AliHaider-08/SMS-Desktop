@@ -15,14 +15,31 @@ export async function GET() {
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const yearStart = new Date(now.getFullYear(), 0, 1);
+    const yearEnd = new Date(now.getFullYear() + 1, 0, 1);
 
-    const [students, activeStudents, teachers, feePayments, salaries, expenses] = await Promise.all([
+    const [students, activeStudents, teachers, feePayments, salaries, expenses, studentEnrollments, todaySchedule] = await Promise.all([
       db.student.count(),
       db.student.count({ where: { status: "ACTIVE" } }),
       db.teacher.count({ where: { status: "ACTIVE" } }),
       db.feePayment.findMany({ where: { month }, include: { student: { include: { class: true } } } }),
       db.salaryPayment.findMany({ where: { month }, include: { teacher: true } }),
       db.expense.findMany({ where: { date: { gte: monthStart, lt: monthEnd } } }),
+      db.student.findMany({
+        where: { createdAt: { gte: yearStart, lt: yearEnd } },
+        select: { createdAt: true },
+      }),
+      now.getDay() === 0
+        ? Promise.resolve([])
+        : db.timetableEntry.findMany({
+            where: { day: now.getDay() },
+            include: {
+              class: { select: { name: true } },
+              teacher: { select: { name: true } },
+            },
+            orderBy: { period: "asc" },
+            take: 5,
+          }),
     ]);
 
     const classes = await db.classSection.count();
@@ -40,6 +57,10 @@ export async function GET() {
     const today = new Date().toISOString().slice(0, 10);
     const attToday = await db.attendance.findMany({ where: { date: today } });
     const presentToday = attToday.filter((a) => a.status === "PRESENT").length;
+    const enrollmentByMonth = Array.from({ length: 12 }, (_, monthIndex) => ({
+      month: `${now.getFullYear()}-${String(monthIndex + 1).padStart(2, "0")}`,
+      count: studentEnrollments.filter((s) => s.createdAt.getMonth() === monthIndex).length,
+    }));
 
     return NextResponse.json({
       month,
@@ -55,7 +76,20 @@ export async function GET() {
       salaryPending,
       expenseTotal,
       netPosition: feeCollected - salaryPaid - expenseTotal,
-      attendanceToday: { total: attToday.length, present: presentToday },
+      attendanceToday: {
+        total: attToday.length,
+        present: presentToday,
+        absent: attToday.filter((a) => a.status === "ABSENT").length,
+        leave: attToday.filter((a) => a.status === "LEAVE").length,
+      },
+      enrollmentByMonth,
+      todaySchedule: todaySchedule.map((entry) => ({
+        id: entry.id,
+        period: entry.period,
+        subject: entry.subject,
+        className: entry.class.name,
+        teacherName: entry.teacher?.name ?? null,
+      })),
     });
   } catch (e) {
     console.error(e);

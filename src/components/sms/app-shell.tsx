@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import ncsLogo from "@/app/Images/NCS Logo.jpg";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import {
-  GraduationCap,
-  LayoutDashboard,
+  Home,
   Users,
   Receipt,
   UserCog,
@@ -17,8 +18,13 @@ import {
   Landmark,
   AlertTriangle,
   CalendarClock,
+  CalendarDays,
+  Menu,
+  Search,
   Settings,
   LogOut,
+  GraduationCap,
+  UserRound,
 } from "lucide-react";
 import { api, monthLabel, monthStr, type AuthUser, type SchoolSettings } from "@/lib/sms";
 import type { LicenseInfo } from "./license-gate";
@@ -34,7 +40,7 @@ import TimetableModule from "./timetable";
 import SettingsModule from "./settings";
 
 const MODULES = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["ADMIN", "ACCOUNTANT", "TEACHER"] },
+  { id: "dashboard", label: "Dashboard", icon: Home, roles: ["ADMIN", "ACCOUNTANT", "TEACHER"] },
   { id: "students", label: "Students", icon: Users, roles: ["ADMIN", "ACCOUNTANT", "TEACHER"] },
   { id: "fees", label: "Student Fees", icon: Receipt, roles: ["ADMIN", "ACCOUNTANT"] },
   { id: "teachers", label: "Teachers", icon: UserCog, roles: ["ADMIN"] },
@@ -76,12 +82,20 @@ export default function AppShell({
 
   const [license, setLicense] = useState(initial);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const { toast } = useToast();
+  const searchResults = searchTerm.trim()
+    ? visibleModules.filter((m) => m.label.toLowerCase().includes(searchTerm.trim().toLowerCase())).slice(0, 5)
+    : [];
 
   function navigate(id: ModuleId) {
     if (!visibleModules.some((m) => m.id === id)) return;
     setActive(id);
     setMenuOpen(false);
+    setSearchOpen(false);
+    setSearchTerm("");
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", id);
@@ -112,9 +126,18 @@ export default function AppShell({
       : 0;
 
   function renderModule() {
+    const dashboard = (
+      <Dashboard
+        onNavigate={(m: string) => navigate(m as ModuleId)}
+        user={user}
+        schoolName={school.schoolName}
+        availableModules={visibleModules.map((m) => m.id)}
+      />
+    );
+
     switch (active) {
       case "dashboard":
-        return <Dashboard onNavigate={(m: string) => navigate(m as ModuleId)} />;
+        return dashboard;
       case "students":
         return <StudentsModule />;
       case "fees":
@@ -134,7 +157,7 @@ export default function AppShell({
       case "settings":
         return <SettingsModule school={school} onSchoolUpdate={onSchoolUpdate} />;
       default:
-        return <Dashboard onNavigate={() => {}} />;
+        return dashboard;
     }
   }
 
@@ -181,68 +204,156 @@ export default function AppShell({
         </div>
       )}
 
-      <div className="flex-1 flex flex-col lg:flex-row">
+      <div className="flex flex-1 flex-col lg:flex-row">
         {/* Sidebar */}
         <aside
-          className={`${menuOpen ? "block" : "hidden"} lg:flex lg:flex-col w-full lg:w-64 shrink-0 border-r bg-card lg:h-auto print:hidden lg:bg-gradient-to-b lg:from-slate-900 lg:to-slate-950 lg:border-slate-800 lg:shadow-xl`}
+          className={`${menuOpen ? "block" : "hidden"} lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col w-full ${
+            sidebarCollapsed ? "lg:w-[80px]" : "lg:w-[204px]"
+          } shrink-0 border-r bg-card print:hidden lg:border-slate-800 lg:bg-gradient-to-b lg:from-[#071a3b] lg:via-[#09224a] lg:to-[#061735] lg:shadow-xl`}
         >
-          <div className="p-4 flex items-center gap-3 border-b lg:border-slate-800">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/25 shrink-0">
-              <GraduationCap className="h-6 w-6" />
+          <div className={`flex shrink-0 border-b lg:border-slate-800/80 ${sidebarCollapsed ? "items-center justify-center p-4" : "flex-col items-center px-3 pb-5 pt-6 text-center"}`}>
+            <div className={`overflow-hidden rounded-full bg-white shadow-lg ring-2 ring-white/20 shrink-0 ${sidebarCollapsed ? "h-12 w-12" : "h-[76px] w-[76px]"}`}>
+              <Image
+                src={ncsLogo}
+                alt="National College of Science logo"
+                width={80}
+                height={80}
+                className="h-full w-full object-contain"
+              />
             </div>
-            <div className="min-w-0">
-              <div className="font-bold leading-tight lg:text-white truncate">{school.schoolName}</div>
-              <div className="text-[11px] text-muted-foreground lg:text-emerald-400/80">
-                {license.state === "activated" ? "Licensed" : "Trial version"}
+            {!sidebarCollapsed && (
+              <div className="mt-2.5 min-w-0">
+                <div className="truncate text-[19px] font-bold leading-tight tracking-tight text-white">{school.schoolName}</div>
+                <div className="mt-1 text-[11px] text-slate-300">School Management System</div>
               </div>
-            </div>
+            )}
           </div>
 
-          <nav className="p-3 space-y-1 flex-1" aria-label="Main navigation">
+          <nav className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 py-4" aria-label="Main navigation">
             {visibleModules.map((m) => (
               <button
                 key={m.id}
                 onClick={() => navigate(m.id)}
                 className={
                   active === m.id
-                    ? "w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-left bg-emerald-600 text-white lg:bg-gradient-to-r lg:from-emerald-600 lg:to-teal-600 lg:shadow-md lg:shadow-emerald-600/25"
-                    : "w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-left text-muted-foreground hover:bg-muted hover:text-foreground lg:hover:bg-slate-800/70 lg:hover:text-white"
+                      ? `relative w-full flex items-center rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 px-3 py-2.5 text-[13px] font-semibold text-white shadow-md shadow-cyan-950/30 ring-1 ring-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09224a] ${sidebarCollapsed ? "justify-center" : "gap-3 text-left"}`
+                      : `w-full flex items-center rounded-xl px-3 py-2.5 text-[13px] font-medium text-slate-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09224a] ${sidebarCollapsed ? "justify-center" : "gap-3 text-left"}`
                 }
                 aria-current={active === m.id ? "page" : undefined}
+                aria-label={sidebarCollapsed ? m.label : undefined}
+                title={sidebarCollapsed ? m.label : undefined}
               >
-                <m.icon className="h-4 w-4 shrink-0" />
-                {m.label}
+                <m.icon className="h-[18px] w-[18px] shrink-0" />
+                {!sidebarCollapsed && m.label}
               </button>
             ))}
           </nav>
 
-          <div className="p-4 border-t text-xs text-muted-foreground lg:border-slate-800 lg:text-slate-400 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="font-medium text-foreground lg:text-white truncate">{user.name}</p>
-                <p className="text-[11px] uppercase tracking-wider text-emerald-600 lg:text-emerald-400">{user.role}</p>
-              </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={onLogout}
-                title="Sign Out"
-                className="h-8 px-2 lg:text-slate-300 lg:hover:text-white lg:hover:bg-slate-800"
-              >
-                <LogOut className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="hidden lg:block pt-1 border-t border-slate-800">
-              <p>
-                Month: <span className="font-medium text-emerald-300">{monthLabel(monthStr())}</span>
+          {!sidebarCollapsed && (
+            <div className="relative mx-3 mb-4 flex shrink-0 items-center gap-2 overflow-hidden rounded-xl border border-cyan-400/30 bg-gradient-to-br from-sky-900 via-blue-900 to-slate-900 px-2.5 py-3">
+              <GraduationCap className="relative z-10 h-8 w-8 shrink-0 text-amber-300" />
+              <p className="relative z-10 text-[13px] font-semibold italic leading-tight text-cyan-50">
+                Better Education
+                <span className="block text-cyan-200">Brighter Future</span>
               </p>
-              <p className="mt-0.5">Currency: {school.currencySymbol}</p>
+              <div aria-hidden="true" className="pointer-events-none absolute -bottom-2 left-[-10%] h-3 w-[120%] rotate-[-5deg] rounded-[50%] bg-gradient-to-r from-cyan-500 via-teal-400 to-sky-500" />
             </div>
+          )}
+
+          <div className={`flex shrink-0 items-center border-t border-slate-700/80 px-3 py-3 ${sidebarCollapsed ? "flex-col justify-center gap-2" : "gap-2.5"}`}>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-slate-100 to-slate-300 text-slate-700 shadow-inner">
+              <UserRound className="h-6 w-6" />
+            </div>
+            {!sidebarCollapsed && (
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-white">{user.name}</p>
+                <p className="truncate text-[11px] text-slate-400">
+                  {user.role === "ADMIN" ? "Administrator" : user.role === "ACCOUNTANT" ? "Accountant" : "Teacher"}
+                </p>
+              </div>
+            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={onLogout}
+              title="Sign Out"
+              aria-label="Sign out"
+              className="h-8 px-2 text-slate-300 hover:bg-slate-800 hover:text-white focus-visible:ring-2 focus-visible:ring-cyan-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09224a]"
+            >
+              <LogOut className="h-4 w-4" />
+            </Button>
           </div>
         </aside>
 
         {/* Content */}
-        <div className="flex-1 min-w-0">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-20 hidden h-[68px] shrink-0 items-center gap-4 border-b border-slate-200 bg-white/95 px-5 backdrop-blur lg:flex">
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="shrink-0 text-slate-600"
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+
+            <div className="relative w-full max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(event) => {
+                  setSearchTerm(event.target.value);
+                  setSearchOpen(true);
+                }}
+                onFocus={() => setSearchOpen(true)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && searchResults[0]) navigate(searchResults[0].id);
+                  if (event.key === "Escape") setSearchOpen(false);
+                }}
+                placeholder="Search modules..."
+                aria-label="Search modules"
+                className="h-10 w-full rounded-full border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm outline-none transition focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-100"
+              />
+              {searchOpen && searchTerm.trim() && (
+                <div className="absolute left-0 right-0 top-12 z-30 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
+                  {searchResults.length ? searchResults.map((item) => (
+                    <button
+                      type="button"
+                      key={item.id}
+                      onClick={() => navigate(item.id)}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-sky-50"
+                    >
+                      <item.icon className="h-4 w-4 text-sky-600" />
+                      {item.label}
+                    </button>
+                  )) : <p className="px-3 py-2 text-sm text-slate-500">No matching modules</p>}
+                </div>
+              )}
+            </div>
+
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <span className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 shadow-sm">
+                <CalendarDays className="h-4 w-4 text-sky-700" />
+                {monthLabel(monthStr())}
+              </span>
+              {visibleModules.some((m) => m.id === "settings") && (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  aria-label="Open settings"
+                  className="rounded-full border-slate-200 text-slate-600 shadow-sm"
+                  onClick={() => navigate("settings")}
+                >
+                  <Settings className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          </header>
+
           {/* Mobile top bar */}
           <div className="lg:hidden flex items-center justify-between border-b bg-card px-4 py-2 sticky top-0 z-10 print:hidden">
             <button
@@ -267,13 +378,12 @@ export default function AppShell({
             </div>
           </div>
 
-          <main className="p-4 sm:p-6 max-w-7xl w-full mx-auto">{renderModule()}</main>
+          <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-5 lg:p-6">{renderModule()}</main>
+          <footer className="mt-auto border-t bg-gradient-to-r from-slate-900 to-slate-950 py-3 text-center text-xs text-slate-400 print:hidden">
+            {school.schoolName} &copy; 2026 &mdash; {license.state === "activated" ? "Licensed copy" : "Trial version"} &mdash; Currency: {school.currencySymbol}
+          </footer>
         </div>
       </div>
-
-      <footer className="mt-auto border-t bg-gradient-to-r from-slate-900 to-slate-950 py-3 text-center text-xs text-slate-400 print:hidden">
-        {school.schoolName} &copy; 2026 &mdash; {license.state === "activated" ? "Licensed copy" : "Trial version"} &mdash; Currency: {school.currencySymbol}
-      </footer>
     </div>
   );
 }

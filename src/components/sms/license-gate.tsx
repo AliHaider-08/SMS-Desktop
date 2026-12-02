@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { GraduationCap, KeyRound, Sparkles, ShieldCheck, AlertTriangle, Copy, Check } from "lucide-react";
+import { KeyRound, Sparkles, ShieldCheck, AlertTriangle, Copy, Check } from "lucide-react";
 import { api } from "@/lib/sms";
 
 export type LicenseInfo = {
@@ -69,8 +70,14 @@ export default function LicenseGate({
           {/* Left: branding */}
           <div className="text-center lg:text-left space-y-6">
             <div className="inline-flex items-center gap-3">
-              <div className="h-14 w-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg">
-                <GraduationCap className="h-8 w-8" />
+              <div className="h-14 w-14 overflow-hidden rounded-2xl bg-white shadow-lg">
+                <Image
+                  src="/ncs-logo.jpg"
+                  alt="National College of Science logo"
+                  width={56}
+                  height={56}
+                  className="h-full w-full object-contain"
+                />
               </div>
               <div>
                 <h1 className="text-2xl font-bold tracking-tight">School Manager</h1>
